@@ -3,61 +3,61 @@ window.projectData = {
   "lumi": {
   "category": "Generative AI · Personal project",
   "title": "Lumi",
-  "subtitle": "A multi-agent learning and goal-planning assistant",
-  "summary": "What should I study next? Lumi brings lecture notes, active goals and saved context into the same conversation.",
+  "subtitle": "A student workspace that plans around real deadlines",
+  "summary": "An exam is three days away. Revision is 40% complete and the student reports low energy. Lumi suggests a 40-minute session, points to a matching file and explains why it shortened the study blocks.",
   "github": "https://github.com/ArtiMhaske34/Lumi",
   "diagrams": "lumi-flow-diagrams.html",
-  "overview": "I built eight Streamlit screens and connected them to a FastAPI backend with 45 API paths. The app stores records in SQLite and uses LangGraph to coordinate six specialists. A separate memory agent decides which details to retain for later conversations.",
-  "problem": "A student can set a goal in a planner and save lecture notes in another tool. When they ask for help, they still have to explain what they are working toward and which material they have already covered.",
-  "solution": "I connected a document library to the planning workflow. A study request can draw on saved goals and relevant passages, while a career request brings together future planning, goal setting and skill-gap analysis.",
+  "overview": "I designed and built eight Streamlit screens, a FastAPI backend and a six-specialist LangGraph workflow. The dashboard and local note search work without an API key. Students can enable Gemini for questions that need a generated response.",
+  "problem": "I wanted one place to manage lecture notes, deadlines and daily routines. A task list could tell me what was due, but it still left me to decide which notes to open and how much work to attempt today.",
+  "solution": "I ranked unfinished goals by deadline and progress. The planner matches a file by title and adjusts focus blocks using an optional energy check. It proposes a checklist and leaves changes to the student.",
   "features": [
     {
-      "title": "Study from notes",
-      "text": "Starlore reads PDF, DOCX, PPTX, TXT and Markdown files. The study agent can retrieve up to four passages from Chroma."
+      "title": "A plan you can inspect",
+      "text": "With energy at 4/10, Lumi proposes two 15-minute focus blocks, a five-minute break and five minutes to record progress. At 75% completion, the plan shifts toward self-testing."
     },
     {
-      "title": "Track a goal",
-      "text": "North Star records priorities and deadlines. Moonlight brings active goals back into view at the start of a session."
+      "title": "Evidence you can check",
+      "text": "Starlore quotes a matching passage and identifies its file and page, slide or paragraph. If no passage meets the term threshold, it says so."
     },
     {
-      "title": "Plan ahead",
-      "text": "Tomorrowland collects a time horizon and focus area. The learner can ask follow-up questions about a proposed plan."
+      "title": "Questions with multiple topics",
+      "text": "“Study for my career” sends the request to both study and future planning. LangGraph collects successful specialist findings before Gemini composes the response."
     }
   ],
   "engineering": [
     {
-      "title": "Why a graph?",
-      "text": "I used LangGraph to run selected agents in parallel and collect their outputs before synthesis. A separate memory step lets the app return the answer even if saving a memory fails."
+      "title": "Rules for scheduling",
+      "text": "A local planner keeps deadlines and time allocations predictable. The graph handles more open-ended questions. This also keeps the main screen usable without sending records to a model."
     },
     {
-      "title": "Why two stores?",
-      "text": "SQLite handles exact lookups for goals and saved records. Chroma handles similarity search across overlapping text chunks."
+      "title": "Separate accounts",
+      "text": "I added expiring sessions, scoped database queries and separate Chroma collections. A rebuild switches to the new index after the write succeeds."
     },
     {
-      "title": "Where routing breaks down",
-      "text": "Rules make each decision easy to trace. For “Study my career options,” the study keyword wins even though career planning may be more relevant."
+      "title": "Control over context",
+      "text": "Gemini and memory start disabled. Students can review and delete saved memories. Check-in data stays out of the default chat context."
     }
   ],
   "sections": [
     {
-      "eyebrow": "VALIDATION",
-      "title": "What the offline tests cover",
+      "eyebrow": "OFFLINE EVALUATION",
+      "title": "What changed when I revised the router?",
+      "text": "On the same 50 hand-written prompts, the original router selected 29 expected categories. The revised rules selected all 50. I also tested mixed requests, document search, planning and account separation.",
       "metrics": [
         {
-          "value": "10/10",
-          "label": "Workflow checks passed"
+          "value": "29 → 50",
+          "label": "Correct routes out of 50"
         },
         {
-          "value": "7",
-          "label": "Intent categories"
+          "value": "15/15",
+          "label": "Mixed specialist sets"
         },
         {
-          "value": "6",
-          "label": "Specialist agents"
+          "value": "82",
+          "label": "HTTP status checks"
         }
       ],
-      "text": "I checked intent selection, agent assignments, retrieval calls and final response assembly using simulated dependencies. The tests ran again from a fresh GitHub clone.",
-      "note": "Live retrieval accuracy, Gemini answer quality, latency and cost remain unmeasured."
+      "note": "These are development fixtures. The 30 local retrieval cases use exact topic terms. Live Gemini quality, cost and end-to-end latency remain unmeasured."
     }
   ],
   "technologies": [
@@ -72,24 +72,24 @@ window.projectData = {
     "Chroma"
   ],
   "limitations": [
-    "This local prototype assumes a single user. It needs per-request authorization before shared deployment.",
-    "When retrieval fails, the study agent can continue without source passages. A next step is to display citations and evaluate answers against labeled questions."
+    "The project runs locally with a single backend worker. Public deployment would need additional controls, including rate limits and durable sessions.",
+    "Word overlap can miss paraphrases. The local search result quotes the file directly, while generated chat answers still require verification."
   ],
   "images": [
     {
       "src": "assets/projects/lumi/moonlight.png",
-      "alt": "Moonlight shows two sample learning goals and daily activity.",
-      "caption": "Moonlight shows two sample learning goals and daily activity."
+      "alt": "Moonlight explains a 40-minute study plan based on sample goals and energy.",
+      "caption": "Moonlight explains a 40-minute study plan based on sample goals and energy."
     },
     {
       "src": "assets/projects/lumi/starlore.png",
-      "alt": "Starlore accepts five document formats.",
-      "caption": "Starlore accepts five document formats."
+      "alt": "Starlore displays the matching passage on overfitting and its paragraph number.",
+      "caption": "Starlore displays the matching passage on overfitting and its paragraph number."
     },
     {
       "src": "assets/projects/lumi/goals.png",
-      "alt": "North Star captures a goal, priority and deadline.",
-      "caption": "North Star captures a goal, priority and deadline."
+      "alt": "North Star shows progress on an exam goal and lets the student update it.",
+      "caption": "North Star shows progress on an exam goal and lets the student update it."
     },
     {
       "src": "assets/projects/lumi/future.png",
@@ -98,8 +98,8 @@ window.projectData = {
     },
     {
       "src": "assets/projects/lumi/assistant.png",
-      "alt": "Lumi offers a single chat entry point for the six specialists.",
-      "caption": "Lumi offers a single chat entry point for the six specialists."
+      "alt": "Lumi offers sample prompts and shows when external AI is disabled.",
+      "caption": "Lumi offers sample prompts and shows when external AI is disabled."
     }
   ]
 },
