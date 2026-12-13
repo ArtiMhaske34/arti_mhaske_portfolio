@@ -1,5 +1,108 @@
 // Add or update a project's write-up here. Optional gallery images should live in assets/projects/.
 window.projectData = {
+  "lumi": {
+  "category": "Generative AI · Personal project",
+  "title": "Lumi",
+  "subtitle": "A multi-agent learning and goal-planning assistant",
+  "summary": "What should I study next? Lumi brings lecture notes, active goals and saved context into the same conversation.",
+  "github": "https://github.com/ArtiMhaske34/Lumi",
+  "diagrams": "lumi-flow-diagrams.html",
+  "overview": "I built eight Streamlit screens and connected them to a FastAPI backend with 45 API paths. The app stores records in SQLite and uses LangGraph to coordinate six specialists. A separate memory agent decides which details to retain for later conversations.",
+  "problem": "A student can set a goal in a planner and save lecture notes in another tool. When they ask for help, they still have to explain what they are working toward and which material they have already covered.",
+  "solution": "I connected a document library to the planning workflow. A study request can draw on saved goals and relevant passages, while a career request brings together future planning, goal setting and skill-gap analysis.",
+  "features": [
+    {
+      "title": "Study from notes",
+      "text": "Starlore reads PDF, DOCX, PPTX, TXT and Markdown files. The study agent can retrieve up to four passages from Chroma."
+    },
+    {
+      "title": "Track a goal",
+      "text": "North Star records priorities and deadlines. Moonlight brings active goals back into view at the start of a session."
+    },
+    {
+      "title": "Plan ahead",
+      "text": "Tomorrowland collects a time horizon and focus area. The learner can ask follow-up questions about a proposed plan."
+    }
+  ],
+  "engineering": [
+    {
+      "title": "Why a graph?",
+      "text": "I used LangGraph to run selected agents in parallel and collect their outputs before synthesis. A separate memory step lets the app return the answer even if saving a memory fails."
+    },
+    {
+      "title": "Why two stores?",
+      "text": "SQLite handles exact lookups for goals and saved records. Chroma handles similarity search across overlapping text chunks."
+    },
+    {
+      "title": "Where routing breaks down",
+      "text": "Rules make each decision easy to trace. For “Study my career options,” the study keyword wins even though career planning may be more relevant."
+    }
+  ],
+  "sections": [
+    {
+      "eyebrow": "VALIDATION",
+      "title": "What the offline tests cover",
+      "metrics": [
+        {
+          "value": "10/10",
+          "label": "Workflow checks passed"
+        },
+        {
+          "value": "7",
+          "label": "Intent categories"
+        },
+        {
+          "value": "6",
+          "label": "Specialist agents"
+        }
+      ],
+      "text": "I checked intent selection, agent assignments, retrieval calls and final response assembly using simulated dependencies. The tests ran again from a fresh GitHub clone.",
+      "note": "Live retrieval accuracy, Gemini answer quality, latency and cost remain unmeasured."
+    }
+  ],
+  "technologies": [
+    "Python",
+    "Streamlit",
+    "FastAPI",
+    "Pydantic",
+    "LangGraph",
+    "LangChain",
+    "Gemini",
+    "SQLite",
+    "Chroma"
+  ],
+  "limitations": [
+    "This local prototype assumes a single user. It needs per-request authorization before shared deployment.",
+    "When retrieval fails, the study agent can continue without source passages. A next step is to display citations and evaluate answers against labeled questions."
+  ],
+  "images": [
+    {
+      "src": "assets/projects/lumi/moonlight.png",
+      "alt": "Moonlight shows two sample learning goals and daily activity.",
+      "caption": "Moonlight shows two sample learning goals and daily activity."
+    },
+    {
+      "src": "assets/projects/lumi/starlore.png",
+      "alt": "Starlore accepts five document formats.",
+      "caption": "Starlore accepts five document formats."
+    },
+    {
+      "src": "assets/projects/lumi/goals.png",
+      "alt": "North Star captures a goal, priority and deadline.",
+      "caption": "North Star captures a goal, priority and deadline."
+    },
+    {
+      "src": "assets/projects/lumi/future.png",
+      "alt": "Tomorrowland collects a planning horizon and focus area.",
+      "caption": "Tomorrowland collects a planning horizon and focus area."
+    },
+    {
+      "src": "assets/projects/lumi/assistant.png",
+      "alt": "Lumi offers a single chat entry point for the six specialists.",
+      "caption": "Lumi offers a single chat entry point for the six specialists."
+    }
+  ]
+},
   "medirag": {
     category: "AI & Machine Learning",
     title: "MediRAG",
