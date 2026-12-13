@@ -22,27 +22,71 @@ if(hero){
  hero.insertAdjacentHTML('afterend','<div id="workflow"></div><div id="results" class="scoreboard" hidden></div>');
  $('.detail-actions').insertAdjacentHTML('beforeend','<a class="button button-secondary" href="#workflow">Interactive workflow ↓</a>');
 }
-const charts = [
- ['Lumi','Correct primary routes',29,50,50,'The revised rules handled 21 more prompts correctly. Both versions used the same 50 hand-written prompts. Unseen queries may behave differently.','Lumi/blob/main/docs/evaluation.md'],
- ['EvidenceGuard','Unsupported claims flagged',9,17,22,'The revised detector caught eight more unsupported claims. These 22 examples are part of a 30-case synthetic regression set.','EvidenceGuard/blob/main/docs/RELIABILITY_EVALUATION.md'],
- ['EvidenceGuard','Missed unsupported claims',13,5,22,'Five unsupported claims still slipped past the detector. A missed flag can lead to a deferred decision, so this measure differs from unsafe approvals. Lower is better here.','EvidenceGuard/blob/main/docs/RELIABILITY_EVALUATION.md']
-];
 const board = $('#results');
-if(board && (!$('#workflow') || ['lumi','evidenceguard'].includes(id))){
-  board.hidden=false;
-  board.innerHTML='<div><p class="eyebrow">OFFLINE EVALUATION</p><h2>What changed <span>after testing?</span></h2><p class="chart-note"></p><a class="source">Read the evaluation ↗</a></div><div class="plot"><div class="switches"></div><div class="graph" aria-live="polite"></div></div>';
-  function draw(index){
-    const [projectName,title,a,b,total,desc,link]=charts[index];
-    board.querySelector('.chart-note').textContent=desc;
-    board.querySelector('.source').href='https://github.com/ArtiMhaske34/'+link;
-    board.querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index));
-    board.querySelector('.graph').innerHTML='<h3>'+projectName+' · '+title+'</h3>'+[a,b].map((v,i)=>'<div class="barlabel"><span>'+(i?'Revised':'Original')+'</span><b>'+v+' / '+total+' · '+Math.round(v/total*1000)/10+'%</b></div><div class="rail"><div style="width:'+v/total*100+'%"></div></div>').join('');
-  }
-  ['Lumi routing','Claim detection','Missed claims'].forEach((label,i)=>{
-    const b=document.createElement('button'); b.textContent=label; b.onclick=()=>draw(i); board.querySelector('.switches').append(b);
-  });
-  draw(id==='evidenceguard'?1:0);
+const projectInfo = window.projectData?.[id];
+const panels = [];
+let headline = 'What changed after testing?';
+let source = '';
+let tag = 'OFFLINE EVALUATION';
+function paired(label, title, before, after, total, description) {
+  panels.push({label,title,description,rows:[['Original',before],['Revised',after]].map(([key,v])=>[key, v/total, v+' / '+total+' · '+Number((100*v/total).toFixed(1))+'%'])});
 }
+if (id === 'lumi') {
+  source = 'Lumi/blob/main/docs/evaluation.md';
+  paired('Correct routes','Primary intent matched',29,50,50,'The revised rules handled 21 more prompts correctly on the same 50 hand-written cases. These examples were developed alongside the rules.');
+  paired('Routing errors','Incorrect primary intent',21,0,50,'The original router missed 21 prompts. The revised rules missed none in this set. Ambiguous wording can still fail on unseen requests.');
+} else if (id === 'evidenceguard') {
+  source = 'EvidenceGuard/blob/main/docs/RELIABILITY_EVALUATION.md';
+  paired('Flagged','Unsupported claims flagged',9,17,22,'The revised detector caught eight more unsupported claims. These 22 examples are part of a 30-case synthetic regression set.');
+  paired('Missed','Unsupported claims missed',13,5,22,'Five unsupported claims still went unflagged. A missed flag can lead to a deferred decision. Lower is better here.');
+  paired('Abstentions','Cases without a decision',15,7,30,'The detector deferred eight fewer decisions. Unsafe approvals stayed at zero across the 22 unsupported examples in this set.');
+} else if (projectInfo && ['customer-churn','face-liveness','oil-spill'].includes(id)){
+  tag = 'REPORTED RESULTS';
+  const section = projectInfo.sections.find(s=>s.comparison || s.metrics);
+  const table = section.comparison;
+  if (id === 'customer-churn'){
+    headline = 'Which model leads?';
+    table.columns.slice(1).forEach((title,i)=>{
+      panels.push({label:title.replace(' (Yes)',''),title,description:[
+        'Logistic regression had slightly higher accuracy. Compare recall to see how many customers who left were identified.',
+        'XGBoost had slightly higher precision among customers predicted to leave.',
+        'Logistic regression identified a larger share of customers who left. The prior baseline identified none.',
+        'F1 balances precision and recall. Logistic regression scored slightly higher at the evaluated threshold.',
+        'The two trained models tied on ROC-AUC, even though their precision and recall differed.'
+      ][i]+' Results use a stratified 20% test split.',rows:table.rows.map(r=>[r[0],Number(r[i+1]),r[i+1]])});
+    });
+  } else if(id === 'face-liveness'){
+    headline = 'How did the models compare?';
+    table.rows.slice(0,4).forEach(([label,...vals])=>{
+      const diff = (parseFloat(vals[0])-parseFloat(vals[1])).toFixed(1);
+      panels.push({label,title:label,description:'ArcFace led the FaceNet baseline by '+diff+' percentage points on this measure. These project-reported comparisons depend on the evaluation data and protocol.',rows:vals.map((v,i)=>[table.columns[i+1],parseFloat(v)/100,v])});
+    });
+  } else {
+    headline = 'How closely did the masks overlap?';
+    const scores=section.metrics.slice(0,2);
+    const explanations=['Dice counts shared pixels twice and divides by the total size of both masks.','Intersection over union divides shared pixels by all pixels in either mask.'];
+    scores.forEach(({label,value},i)=>panels.push({label,title:label,description:explanations[i]+' The evaluation subset came from the training data, so this score cannot establish performance on new scenes.',rows:[['Reported overlap',Number(value),value]]}));
+  }
+}
+if(board && panels.length){
+  board.hidden=false;
+  $('.detail-actions').insertAdjacentHTML('beforeend','<a class="button button-secondary" href="#results">Explore results ↓</a>');
+  board.innerHTML='<div><p class="eyebrow">'+tag+'</p><h2>'+headline+'</h2><p class="chart-note"></p>'+(source?'<a class="source" href="https://github.com/ArtiMhaske34/'+source+'">Read the evaluation ↗</a>':'')+'</div><div class="plot"><div class="switches"></div><div class="graph" aria-live="polite"></div></div>';
+  function draw(index){
+    const panel=panels[index];
+    board.querySelector('.chart-note').textContent=panel.description;
+    board.querySelectorAll('button').forEach((el,i)=>el.setAttribute('aria-pressed',i===index));
+    board.querySelector('.graph').innerHTML='<h3>'+panel.title+'</h3>'+panel.rows.map(([key,v,text])=>'<div class="barlabel"><span>'+key+'</span><b>'+text+'</b></div><div class="rail"><div style="width:'+v*100+'%"></div></div>').join('');
+  }
+  panels.forEach(({label},i)=>{
+    const button=document.createElement('button');
+    button.textContent=label;
+    button.onclick=()=>draw(i);
+    board.querySelector('.switches').append(button);
+  });
+  draw(0);
+}
+
 const flows={
  lumi:['A question can span study and career planning. A first-match rule dropped the second topic.','I match multiple topics, run their specialists together and preserve useful findings if another branch fails.','Request|A signed-in learner asks how to study for a career change. Gemini requires explicit opt-in.','Route|Word and phrase rules identify study and future planning in the same request.','Specialists|LangGraph dispatches both branches. The study agent can retrieve account-scoped passages.','Synthesis|Gemini combines successful findings. Optional memory runs afterward.'],
  evidenceguard:['A polished résumé sentence can quietly add a tool, a client or an outcome.','I compare the rewrite with the original evidence and flag additions for review. A human decides what to keep.','Source|The candidate supplies a résumé and job requirements.','Evidence|Source references connect claims to the original text.','Review|Rules flag changes including added tools, unsupported outcomes and reversals.','Decision|The candidate reviews the evidence and can revise or reject the rewrite.'],

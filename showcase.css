@@ -85,3 +85,7 @@ body:has(.viewer[open]){overflow:hidden}
 .flagship h3{font-family:var(--serif);margin:0}.flagship .project-meta{margin-bottom:6px}
 .letter{margin-bottom:24px}.letter-copy>a{overflow-wrap:anywhere}
 .project-grid .project-card[hidden]{display:none!important}
+
+.scoreboard>*{min-width:0}.barlabel{gap:12px;flex-wrap:wrap}.graph .rail:nth-of-type(4) div{background:#c45c35}.graph .rail:nth-of-type(6) div{background:#827871}
+.project-content a[href$="#results"]{display:inline-block;margin:8px 0 0 12px}
+@media(max-width:620px){.project-content a[href$="#results"]{display:block;margin-left:0}.scoreboard .plot{min-width:0}}
