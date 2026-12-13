@@ -142,3 +142,6 @@ if(shots.length){
  modal.onclick=e=>{if(e.target===modal)modal.close();};
 }
 })();
+document.querySelectorAll('a[href="#gaming"]').forEach(link=>link.addEventListener('click',()=>{
+  if (document.getElementById('gaming')?.hidden) document.querySelector('.filter[data-filter="gaming"]')?.click();
+}));
