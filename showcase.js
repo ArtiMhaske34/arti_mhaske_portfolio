@@ -36,10 +36,19 @@ if (id === 'lumi') {
   paired('Correct routes','Primary intent matched',29,50,50,'The revised rules handled 21 more prompts correctly on the same 50 hand-written cases. These examples were developed alongside the rules.');
   paired('Routing errors','Incorrect primary intent',21,0,50,'The original router missed 21 prompts. The revised rules missed none in this set. Ambiguous wording can still fail on unseen requests.');
 } else if (id === 'evidenceguard') {
-  source = 'EvidenceGuard/blob/main/docs/RELIABILITY_EVALUATION.md';
-  paired('Flagged','Unsupported claims flagged',9,17,22,'The revised detector caught eight more unsupported claims. These 22 examples are part of a 30-case synthetic regression set.');
-  paired('Missed','Unsupported claims missed',13,5,22,'Five unsupported claims still went unflagged. A missed flag can lead to a deferred decision. Lower is better here.');
-  paired('Abstentions','Cases without a decision',15,7,30,'The detector deferred eight fewer decisions. Unsafe approvals stayed at zero across the 22 unsupported examples in this set.');
+  source = 'EvidenceGuard/blob/main/docs/CONTEXT_REVIEW.md';
+  tag = 'SYNTHETIC EVALUATION';
+  headline = 'Which changes helped?';
+  const chart = (label,title,description,entries) => panels.push({label,title,description,
+    rows: entries.map(([key,value,total]) => [key,total ? value/total : value,total ? value+' / '+total : value.toFixed(3)])});
+  chart('Eligibility','Eligible NDCG@5','Higher scores mean more eligible, relevant profiles near the top. On 20 previously inspected jobs, most of the gain came from moving known conflicts last. The grading rules check many of the same conditions.',[
+    ['Evidence baseline',.277],['With conflict review',.880],['With context and conflict review',.909],['Logistic model with review',.891]]);
+  chart('Retrieval','Technical NDCG@5','Raw embeddings often favored profiles that repeated a job description. TF-IDF performed better than either embedding query. Evidence rules made the biggest difference.',[
+    ['TF-IDF',.300],['MiniLM · skills',.150],['MiniLM · context',.099],['Context and evidence with review',.953]]);
+  chart('Claims','Unsupported drafts flagged','The same 72 authored variations were used to refine the rules. Version 4 flagged all 48 unsupported variants, deferred 6 of 24 supported variants and issued no unsafe approvals in this set.',[
+    ['Rules v3',24,48],['Rules v4',48,48]]);
+  chart('OCR','Exact facts recovered','Three sample résumés were rendered in four layouts each. In a separate JPEG and PNG test, Tesseract recovered 15 of 16 normalized lines from four versions of one page.',[
+    ['Text extraction',27,36],['RapidOCR',28,36],['Tesseract',32,36]]);
 } else if (projectInfo && ['customer-churn','face-liveness','oil-spill'].includes(id)){
   tag = 'REPORTED RESULTS';
   const section = projectInfo.sections.find(s=>s.comparison || s.metrics);
@@ -89,7 +98,7 @@ if(board && panels.length){
 
 const flows={
  lumi:['A question can span study and career planning. A first-match rule dropped the second topic.','I match multiple topics, run their specialists together and preserve useful findings if another branch fails.','Request|A signed-in learner asks how to study for a career change. Gemini requires explicit opt-in.','Route|Word and phrase rules identify study and future planning in the same request.','Specialists|LangGraph dispatches both branches. The study agent can retrieve account-scoped passages.','Synthesis|Gemini combines successful findings. Optional memory runs afterward.'],
- evidenceguard:['A polished résumé sentence can quietly add a tool, a client or an outcome.','I compare the rewrite with the original evidence and flag additions for review. A human decides what to keep.','Source|The candidate supplies a résumé and job requirements.','Evidence|Source references connect claims to the original text.','Review|Rules flag changes including added tools, unsupported outcomes and reversals.','Decision|The candidate reviews the evidence and can revise or reject the rewrite.'],
+ evidenceguard:['A keyword search can rank someone who attended an AWS workshop above someone who deployed a service. A polished rewrite can make the difference harder to spot.','I kept the original source beside each claim and separated technical relevance from explicit job constraints. Reviewers can inspect what changed at each step.','Extract|Read a résumé and keep its source references. Scanned lines require confirmation.','Verify|Compare the proposed rewrite with the source. Flag new tools, altered quantities or unsupported ownership claims.','Rank|Combine keyword and semantic similarity with evidence from projects, work and clarifications.','Review|Inspect citations, ask about gaps and compare the order before and after explicit conflict review. Every candidate stays visible.'],
  medirag:['A question can ask for a record lookup and a calculation in one sentence.','I route retrieval and calculation separately so the source passage and the computed result can be inspected.','Documents|Extract text from PDF, DOCX and FHIR JSON with source metadata.','Index|Ollama embeds chunks and FAISS stores vectors for similarity search.','Route|LangGraph uses rules to select retrieval, calculation or both.','Answer|Local generation uses retrieved passages. Available sources accompany the answer.'],
  'oil-spill':['A mask alone gives little context about which satellite scenes warrant inspection.','I paired segmentation with scene metrics and overlays so an analyst can review the underlying image.','SAR scene|Load satellite imagery for analysis.','Segmentation|A lightweight U-Net style network estimates potential spill regions.','Overlay|Compare the mask and heatmap against the scene.','Review|Scene metrics help prioritize human review.'],
  'face-liveness':['An identity match alone cannot show whether the person is present.','I combined face matching with movement checks across frames and kept the two outcomes visible.','Capture|OpenCV reads a sequence of webcam frames.','Embedding|InsightFace aligns the face and ArcFace produces an embedding.','Comparison|Compare representations with cosine similarity.','Result|Return the match alongside blink and movement cues.'],
