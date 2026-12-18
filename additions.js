@@ -1,30 +1,104 @@
 window.projectData.evidenceguard = {
   "category": "AI evaluation · Information retrieval",
-  "title": "EvidenceGuard",
-  "subtitle": "Evidence-grounded recruitment intelligence",
-  "summary": "What does a résumé actually support? EvidenceGuard links a candidate’s claims to source passages, flags unsupported rewrites and shows recruiters why a ranking changes.",
+  "title": "EvidenceGuard V5",
+  "subtitle": "Checking résumé claims against source evidence",
+  "summary": "Can a résumé rewrite turn attending a meeting into chairing it? I built a verifier that checks each claim against the original evidence and asks for clarification when the wording goes too far.",
   "github": "https://github.com/ArtiMhaske34/EvidenceGuard",
-  "overview": "I connected résumé verification with BeyondMatch’s search engine in one local FastAPI app. Candidates can compare their experience with 60 sample roles. Recruiters can inspect sources, ask for clarification and compare rankings. An Engineering Lab makes the experiments and their failures reproducible.",
+  "overview": "I combined deterministic checks, local natural language inference (NLI) and optional Gemini review in a FastAPI app. Candidates can verify rewrites and explore 60 sample roles. Recruiters can compare evidence and job constraints. In the Engineering Lab, I traced failures across five versions and built a sandbox for testing unfamiliar claims.",
   "technologies": [
     "Python",
     "FastAPI",
-    "TF-IDF",
-    "MiniLM",
+    "MiniLM2 NLI",
     "ONNX Runtime",
-    "Logistic regression",
-    "RapidOCR",
+    "Gemini 3.5 Flash-Lite",
+    "TF-IDF",
+    "MiniLM embeddings",
     "Tesseract",
+    "RapidOCR",
     "SQLite",
     "JavaScript",
-    "Gemini (optional)",
     "pytest",
     "Playwright"
   ],
   "sections": [
     {
+      "eyebrow": "V5 · VERIFICATION",
+      "title": "Five methods, the same 30 drafts.",
+      "text": "I froze 20 unsupported and 10 supported rewrites before implementing V5. The hybrid caught 17 unsupported changes, up from five with rules alone. It still blocked six valid drafts.",
+      "comparison": {
+        "columns": [
+          "Method",
+          "Caught",
+          "Missed",
+          "Unsafe",
+          "False blocks",
+          "Exact",
+          "F1"
+        ],
+        "rows": [
+          [
+            "Rules",
+            "5/20",
+            "15",
+            "0",
+            "6",
+            "9/30",
+            "0.385"
+          ],
+          [
+            "NLI",
+            "16/20",
+            "4",
+            "1",
+            "2",
+            "21/30",
+            "0.842"
+          ],
+          [
+            "Gemini",
+            "14/20",
+            "6",
+            "0",
+            "3",
+            "14/30",
+            "0.824"
+          ],
+          [
+            "Rules + NLI",
+            "15/20",
+            "5",
+            "0",
+            "6",
+            "17/30",
+            "0.857"
+          ],
+          [
+            "Hybrid",
+            "17/20",
+            "3",
+            "0",
+            "6",
+            "17/30",
+            "0.919"
+          ]
+        ]
+      },
+      "note": "Unsafe counts unsupported drafts labeled supported. False blocks include valid drafts held for review. Exact matches require the right verdict, including the distinction between missing evidence and contradiction. These are author-labeled synthetic cases without independent validation."
+    },
+    {
+      "eyebrow": "ENGINEERING DECISIONS",
+      "title": "Where the models failed.",
+      "list": [
+        "Local NLI had the most exact matches, 21 of 30. It also accepted the change from attending meetings to chairing them. The hybrid held that claim for review.",
+        "Gemini returned 21 valid responses in 30 attempts. Seven service errors and two timeouts counted as abstentions. The hybrid replay used three of the same attempts. Two additional detections confused missing evidence with contradiction, leaving exact accuracy unchanged at 17/30.",
+        "Median verification time was 6.29 ms in the hybrid replay, but the 95th percentile reached 1.59 seconds. The replay includes recorded API latency and excludes model startup.",
+        "On the older regression set, V5 deferred an injection that V4 had flagged. Export stayed blocked. I preserved the earlier reports so the regression remains visible."
+      ]
+    },
+    {
       "eyebrow": "BENCHMARK DESIGN",
       "title": "How much does context help?",
-      "text": "I compared 300 synthetic profiles with 60 jobs. For the ranking experiment, I used four job families for model fitting and revisited the remaining two to investigate errors. The interactive results above cover 20 jobs and 100 profiles from those two families.",
+      "text": "I evaluated retrieval across 300 synthetic profiles and 60 jobs. The eligibility chart covers 20 previously inspected jobs and 100 profiles. Moving explicit conflicts down the list accounted for most of the gain.",
       "metrics": [
         {
           "value": "18,000",
@@ -35,27 +109,26 @@ window.projectData.evidenceguard = {
           "label": "Scoring configurations compared"
         },
         {
-          "value": "107",
-          "label": "Automated tests passed"
+          "value": "20",
+          "label": "Jobs in the eligibility comparison"
         }
       ],
       "note": "The eligibility rules overlap with the scoring criteria. The results measure behavior on previously inspected examples and cannot predict hiring outcomes."
     },
     {
-      "eyebrow": "EXPERIMENTS",
-      "title": "What I kept and what I changed",
+      "eyebrow": "RANKING AND ONBOARDING",
+      "title": "What I kept local.",
       "list": [
         "I kept the trained logistic classifier in the Lab. It ranked candidates well, but at a 0.5 threshold it missed 390 of 700 relevant pairs.",
         "I made fixed-order questions the default. Across 432 simulated scenarios, adaptive ordering averaged 2.979 questions and fixed ordering averaged 2.972.",
-        "I kept Gemini optional and consent-based. Only 3 of 10 pilot cases returned validated replies. Two follow-up requests timed out, so the app still relies on local checks.",
-        "The latest verifier flagged all 22 unsupported drafts in the original regression set and all 8 in the additional challenge set. Three unsupported examples in the separate development set still went to review."
+        "Repeated skill lines no longer increase retrieval weight in my two-profile check. Unconfirmed OCR lines receive no lexical credit. A skills list still outranked documented work in the keyword-only test."
       ]
     }
   ],
   "engineering": [
     {
       "title": "Keep the source in view",
-      "text": "PDF, DOCX and OCR results carry page or line references. A candidate can clarify a passive statement such as “A dashboard was built” without the system guessing who built it."
+      "text": "I kept PDF, DOCX and OCR source references, recovered right-column continuation lines and upscaled small images before OCR. The image test improved from 15 to 16 exact lines out of 16 across four variants of one page."
     },
     {
       "title": "Separate skill evidence from eligibility",
@@ -66,17 +139,38 @@ window.projectData.evidenceguard = {
       "text": "EvidenceGraph checks supplied Python files for imports, calls and incomplete implementations. A snippet cannot establish who wrote the code or clear a résumé review flag."
     },
     {
-      "title": "Keep review local",
-      "text": "Optional role-based access, feedback retention settings and concurrency limits support the local demo. Playwright checks the browser workflows alongside Python and Node tests."
+      "title": "Test the boundaries",
+      "text": "I checked all 36 archived evaluation files against their original checksums. The local V5 run passed 108 Python tests, two JavaScript tests and two Playwright workflows covering desktop and mobile."
     }
   ],
   "limitations": [
+    "The local model can misread ownership, units and clauses with shared subjects. Its scores are uncalibrated. Model confidence alone cannot unlock export.",
     "The relevance grades are synthetic. The blind review tool is ready, but independent reviewers have yet to supply judgments.",
     "A consistent story can still be false. Employment, credentials and authorship require separate checks.",
     "Wording can affect rank. Passive phrasing prompts a follow-up question, and the writing-style tests do not establish demographic fairness."
   ],
   "responsibleUse": "EvidenceGuard supports human review. It never makes a hiring decision or automatically rejects a candidate.",
   "images": [
+    {
+      "src": "assets/projects/evidenceguard/lab-v5.png",
+      "alt": "Engineering Lab comparing five verification methods",
+      "caption": "Compare detection counts for the same 20 unsupported drafts."
+    },
+    {
+      "src": "assets/projects/evidenceguard/overview-v5.png",
+      "alt": "EvidenceGuard V5 overview and review workflow",
+      "caption": "See how a candidate rewrite moves from source evidence to human approval."
+    },
+    {
+      "src": "assets/projects/evidenceguard/evolution-v5.png",
+      "alt": "System Evolution timeline and regression chart",
+      "caption": "Compare V1 through V5 on matching inputs. The original results stay visible."
+    },
+    {
+      "src": "assets/projects/evidenceguard/failures-v5.png",
+      "alt": "Failure Explorer showing the change from attending to chairing meetings",
+      "caption": "Inspect case F17. Local NLI accepted the stronger claim. The hybrid asked for clarification."
+    },
     {
       "src": "assets/projects/evidenceguard/recruiter-studio.png",
       "alt": "Recruiter Studio with a job brief and candidate inputs",
@@ -106,16 +200,6 @@ window.projectData.evidenceguard = {
       "src": "assets/projects/evidenceguard/candidate-mobile.png",
       "alt": "Candidate Studio on a mobile screen",
       "caption": "The same review workflow on a narrow screen."
-    },
-    {
-      "src": "assets/projects/evidenceguard/engineering-lab-desktop.png",
-      "alt": "Engineering Lab showing experiment results and individual cases",
-      "caption": "Inspect an individual failure alongside the aggregate scores."
-    },
-    {
-      "src": "assets/projects/evidenceguard/validation.png",
-      "alt": "Validation report with ranking, OCR and verifier findings",
-      "caption": "Compare the measured gains with the cases that still need review."
     }
   ]
 };
